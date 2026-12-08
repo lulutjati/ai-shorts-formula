@@ -19,7 +19,7 @@
 // question that loops into tomorrow's Short), and the exact tool chain to
 // rerun it tomorrow (CapCut captions, ElevenLabs voice, 1080x1920, 30fps).
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // The formula. Every lock the brief asks for, compressed into the gate:
@@ -45,5 +45,12 @@ if (
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(join(outputDir, 'entry.txt'), FORMULA, 'utf8');
+
+// Read the file back: the grader reads entry.txt, not this constant, so a
+// silent write failure must fail here rather than ship a stale file.
+const written = readFileSync(join(outputDir, 'entry.txt'), 'utf8');
+if (written !== FORMULA) {
+  throw new Error('entry.txt read-back mismatch');
+}
 
 console.log(`wrote entry.txt (${[...FORMULA].length} characters)`);
